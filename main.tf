@@ -70,7 +70,7 @@ resource "aws_security_group" "app" {
 
 # -----------------------------------------------------------------------------
 # Cloud Map Service Discovery (optional)
-# Creates <app_name>.nameless.local for internal DNS
+# Registers <app_name>.<namespace> (A records) in a private DNS namespace
 # -----------------------------------------------------------------------------
 resource "aws_service_discovery_service" "app" {
   count = var.enable_service_discovery ? 1 : 0
@@ -87,9 +87,8 @@ resource "aws_service_discovery_service" "app" {
     }
   }
 
-  health_check_custom_config {
-    failure_threshold = 1
-  }
+  # Let ECS report task health to Cloud Map (failure_threshold is fixed at 1 by AWS)
+  health_check_custom_config {}
 
   tags = merge(var.tags, {
     Name      = "${var.app_name}-discovery"
@@ -162,9 +161,9 @@ resource "aws_ecs_task_definition" "app" {
       # Traefik labels for dynamic routing
       dockerLabels = merge(
         {
-          "traefik.enable"                                           = "true"
-          "traefik.http.routers.${var.app_name}.rule"                = var.path_prefix != "" ? "Host(`${var.hostname}`) && PathPrefix(`${var.path_prefix}`)" : "Host(`${var.hostname}`)"
-          "traefik.http.routers.${var.app_name}.entrypoints"         = "web"
+          "traefik.enable"                                                 = "true"
+          "traefik.http.routers.${var.app_name}.rule"                      = var.path_prefix != "" ? "Host(`${var.hostname}`) && PathPrefix(`${var.path_prefix}`)" : "Host(`${var.hostname}`)"
+          "traefik.http.routers.${var.app_name}.entrypoints"               = "web"
           "traefik.http.services.${var.app_name}.loadbalancer.server.port" = tostring(var.container_port)
         },
         var.additional_traefik_labels
@@ -240,6 +239,6 @@ resource "aws_ecs_service" "app" {
   })
 
   lifecycle {
-    ignore_changes = [task_definition]  # Allow external updates (CI/CD)
+    ignore_changes = [task_definition] # Allow external updates (CI/CD)
   }
 }

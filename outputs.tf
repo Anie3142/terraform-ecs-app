@@ -38,8 +38,8 @@ output "service_discovery_arn" {
 }
 
 output "service_discovery_name" {
-  description = "Cloud Map DNS name (if enabled)"
-  value       = var.enable_service_discovery ? "${var.app_name}.nameless.local" : null
+  description = "Cloud Map DNS name, e.g. <app_name>.<namespace> (null unless service discovery is enabled and service_discovery_namespace_name is set)"
+  value       = var.enable_service_discovery && var.service_discovery_namespace_name != null ? "${var.app_name}.${var.service_discovery_namespace_name}" : null
 }
 
 output "ecr_repository_url" {
@@ -48,6 +48,6 @@ output "ecr_repository_url" {
 }
 
 output "app_url" {
-  description = "Application URL via Traefik"
+  description = "Application URL via Traefik (https://<hostname><path_prefix>)"
   value       = "https://${var.hostname}${var.path_prefix}"
 }
